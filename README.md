@@ -8,7 +8,7 @@
 Artic Base is a tool for broadcasting games from your 3DS to a compatible emulator. This allows playing your physical or digital games on an emulator without having to dump them. You can find a demo [here](https://www.youtube.com/watch?v=noDz-FnOd2M).
 
 ## Description
-Artic Base Server is a Luma3DS 3GX plugin that allows using the Artic Base protocol to broadcast your games to a compatible emulator (for example: [Azahar](https://github.com/azahar-emu/azahar)). This works by forwarding the filesystem requests from the emulator to the console.
+Artic Base Server is a Luma3DS 3GX plugin that allows using the Artic Base protocol to broadcast your games to a compatible emulator (for example: [Azahar](https://github.com/azahar-emu/azahar)). This works by forwarding the filesystem requests from the emulator to the console. Modification in this fork is to allow circle pad pro exclusive buttons (ZR + ZL) and right analog to actually be sent to the emulator.
 
 ### Features
 - Play games from your console without having to dump them, with purchased updates and DLC.
