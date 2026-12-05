@@ -10,10 +10,14 @@
 #include "amExtension.hpp"
 #include "fsExtension.hpp"
 #include "hidExtension.hpp"
+#include "cpp.h"
 #include "CTRPluginFramework/CTRPluginFramework.hpp"
 #include "CTRPluginFramework/Clock.hpp"
 
 extern bool isControllerMode;
+
+// True while the Circle Pad Pro IR service was started by the controller mode.
+static bool cppActive = false;
 
 namespace ArticFunctions {
 
@@ -1633,6 +1637,26 @@ namespace ArticFunctions {
                 hidCircleRead(&packet.c_pad);
                 hidTouchRead(&packet.touch);
                 irrstCstickRead(&packet.c_stick);
+
+                // Circle Pad Pro (Old 3DS): report its extra inputs as if they were
+                // the New 3DS ones (ZL, ZR, R and C-Stick), so the receiver does not
+                // need any changes. cppActive is only true on Old 3DS consoles.
+                if (cppActive) {
+                    cppScanInput();
+                    if (cppGetConnected()) {
+                        packet.pad |= cppKeysHeld() & (KEY_ZL | KEY_ZR | KEY_R |
+                            KEY_CSTICK_RIGHT | KEY_CSTICK_LEFT | KEY_CSTICK_UP | KEY_CSTICK_DOWN);
+
+                        circlePosition cpp_pos;
+                        cppCircleRead(&cpp_pos);
+                        // Do not clobber a real C-Stick, only fill it when it is idle.
+                        if (packet.c_stick.dx == 0 && packet.c_stick.dy == 0) {
+                            constexpr s16 LIMIT = 156;
+                            packet.c_stick.dx = cpp_pos.dx > LIMIT ? LIMIT : (cpp_pos.dx < -LIMIT ? -LIMIT : cpp_pos.dx);
+                            packet.c_stick.dy = cpp_pos.dy > LIMIT ? LIMIT : (cpp_pos.dy < -LIMIT ? -LIMIT : cpp_pos.dy);
+                        }
+                    }
+                }
                 hidAccelRead(&packet.accel);
                 hidGyroRead(&packet.gyro);
 
@@ -1673,6 +1697,22 @@ namespace ArticFunctions {
         *(int*)conf_buf->data = port;
 
         stopController();
+
+        // Start the Circle Pad Pro IR service (Old 3DS only, no-op on New 3DS).
+        // Failure is not fatal, the controller just works without the accessory.
+        {
+            bool isNew3DS = false;
+            APT_CheckNew3DS(&isNew3DS);
+            if (!isNew3DS) {
+                Result cppRes = cppInit();
+                if (R_SUCCEEDED(cppRes)) {
+                    cppActive = true;
+                    logger.Debug("ArticController: Circle Pad Pro enabled");
+                } else {
+                    logger.Debug("ArticController: Circle Pad Pro init failed: 0x%08X", (unsigned)cppRes);
+                }
+            }
+        }
 
         s32 prio = 0;
         svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
@@ -1901,6 +1941,10 @@ namespace ArticFunctions {
             threadFree(ArticController::thread);
             ArticController::thread = nullptr;
             logger.Debug("ArticController: Stopped...");
+        }
+        if (cppActive) {
+            cppExit();
+            cppActive = false;
         }
         return true;
     }

@@ -1,6 +1,6 @@
 #pragma once
 #include "3ds.h"
-
+/*
 typedef struct
 {
     u64 title_id;
@@ -9,7 +9,7 @@ typedef struct
     u16 unused;
     u32 size;
 } AM_TicketInfo;
-
+*/
 Result AM_GetTitleInfoIgnorePlatform(FS_MediaType mediatype, u32 titleCount, u64 *titleIds, AM_TitleEntry *titleInfo);
 
 Result AMAPP_FindDLCContentInfos(FS_MediaType mediatype, u64 title_id, u32 contentCount, u16 *contentIds, AM_ContentInfo *contentInfos);
